@@ -15,8 +15,8 @@
 // WIFI (default). Offline portal theke change korle flash-e save thake
 // =================================
 
-#define WIFI_SSID       "csmbd"
-#define WIFI_PASSWORD   "00000000"
+#define WIFI_SSID       "CSMrm"
+#define WIFI_PASSWORD   "csm12345"
 
 // WiFi koto ms na pele offline AP mode chalu hobe
 #define WIFI_TIMEOUT_MS 15000
