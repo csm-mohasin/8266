@@ -1,0 +1,61 @@
+name: Build ESP8266 Firmware
+
+# Tomar ESP8266 (NodeMCU) smart-home code compile kore .bin dey.
+# Age repo-te "esp8266" naame ekta folder banao ar tar bhitor esp8266_smart_home.ino rakho.
+#   (path: esp8266/esp8266_smart_home.ino)
+# Chalate: Actions -> "Build ESP8266 Firmware" -> Run workflow.
+# Shesh hole run-er niche "Artifacts" theke .bin nama.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile ESP8266 sketch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup arduino-cli
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP8266 core + Firebase library
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp8266:esp8266
+          arduino-cli lib install "Firebase Arduino Client Library for ESP8266 and ESP32"
+
+      - name: Prepare sketch folder
+        run: |
+          SRC=$(ls esp8266/*.ino 2>/dev/null | head -n 1)
+          if [ -z "$SRC" ]; then
+            echo "ERROR: esp8266/ folder-e kono .ino file nai. esp8266_smart_home.ino ta esp8266/ folder-e upload koro."
+            exit 1
+          fi
+          NAME=$(basename "$SRC" .ino)
+          mkdir -p "sketch/$NAME"
+          cp "$SRC" "sketch/$NAME/$NAME.ino"
+          echo "SKETCH_DIR=sketch/$NAME" >> "$GITHUB_ENV"
+          echo "SKETCH_NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Compile (NodeMCU 1.0 / ESP-12E)
+        run: |
+          arduino-cli compile \
+            --fqbn esp8266:esp8266:nodemcuv2 \
+            --output-dir out \
+            "$SKETCH_DIR"
+          ls -la out
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp8266_firmware_${{ github.sha }}
+          path: |
+            out/*.ino.bin
+          if-no-files-found: error
